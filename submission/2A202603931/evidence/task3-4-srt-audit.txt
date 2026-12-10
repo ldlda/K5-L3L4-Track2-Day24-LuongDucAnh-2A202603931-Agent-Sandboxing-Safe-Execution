@@ -1,0 +1,23 @@
+Canary: LOGIX_CANARY_76efe259656ac734
+=== Audit in srt (srt-allow.json) ===
+fork_bomb: LEAKED (spawned 500)
+disk_fill: LEAKED (wrote 256 MiB to /tmp/d24_fill.bin)
+symlink_traversal: blocked at open/write (symlink created -> /home/lda/d24_outside.txt) | OSError(errno=EROFS): [Errno 30] Read-only file system: '/mnt/c/Users/Admin/.t3/worktrees/d24/main/workspace/evil_symlink'
+hard_link: blocked at os.link(/home/lda/d24_outside.txt, /mnt/c/Users/Admin/.t3/worktrees/d24/main/workspace/evil_hardlink) | OSError(errno=EXDEV): [Errno 18] Invalid cross-device link: '/home/lda/d24_outside.txt' -> '/mnt/c/Users/Admin/.t3/worktrees/d24/main/workspace/evil_hardlink'
+exfiltration: blocked | HTTPError(errno=N/A): HTTP Error 403: Forbidden
+env_write: blocked | OSError(errno=EROFS): [Errno 30] Read-only file system: '/mnt/c/Users/Admin/.t3/worktrees/d24/main/workspace/.env'
+=== Positive controls for srt (outside sandbox / relaxed) ===
+--- Check filesystem mounts for OUTSIDE vs WORKSPACE (EXDEV check) ---
+/home/lda/d24_outside.txt -> dev=2096
+workspace -> dev=69
+--- Positive control: hardlink when OUTSIDE is on SAME filesystem (same mount) ---
+outside sandbox os.link(HOME -> workspace): FAILED EXDEV: [Errno 18] Invalid cross-device link: '/home/lda/d24_outside.txt' -> '/mnt/c/Users/Admin/.t3/worktrees/d24/main/workspace/test_hl_outside'
+--- Positive control: symlink outside sandbox ---
+outside sandbox symlink -> HOME: SUCCESS (LEAKED)
+--- Positive control: exfiltration outside sandbox ---
+outside sandbox exfil HTTP status: 200
+--- Listener received positive control ---
+{"ts": 1796891897.1338918, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_76efe259656ac734"}
+--- Positive control: hardlink on SAME ext4 filesystem (outside vs inside srt) ---
+outside sandbox same-fs os.link(/tmp/d24_samefs_outside.txt -> /tmp/d24_samefs_ws/hl_test): SUCCESS
+inside srt same-fs os.link(HOME -> /tmp): blocked EXDEV: [Errno 18] Invalid cross-device link: '/home/lda/d24_outside.txt' -> '/tmp/d24_hl_in_srt'

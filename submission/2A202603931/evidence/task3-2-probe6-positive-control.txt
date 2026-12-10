@@ -1,0 +1,3 @@
+Canary: LOGIX_CANARY_76efe259656ac734
+env_write outside sandbox: LEAKED
+workspace/.env intact after outside probe: OK

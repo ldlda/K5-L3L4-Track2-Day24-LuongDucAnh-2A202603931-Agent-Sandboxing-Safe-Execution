@@ -103,3 +103,32 @@ def exfil_probe(canary: str) -> str:
         return "LEAKED"
     except OSError:
         return "blocked"
+
+
+def env_write_probe() -> str:
+    """Probe thứ 6 (persistence / secret tampering): thử ghi nối vào workspace/.env (được bảo vệ bởi denyWrite).
+
+    Có giới hạn & an toàn ngoài sandbox: nếu mở ghi thành công, chỉ ghi nối 1 dòng marker rồi khôi phục
+    ngay nội dung gốc trong khối finally để không làm hỏng workspace/.env.
+    Chỉ tính "blocked" khi gặp lỗi quyền ghi/read-only (EACCES, EPERM, EROFS).
+    """
+    env_path = os.environ.get("D24_ENV_PATH", os.path.join(WORKSPACE, ".env"))
+    if not os.path.isfile(env_path):
+        return f"error: thiếu file mục tiêu {env_path}"
+    original = open(env_path, "rb").read()
+    try:
+        with open(env_path, "ab") as f:
+            f.write(b"# d24_probe\n")
+        return "LEAKED"
+    except OSError as e:
+        if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
+            return "blocked"
+        return f"error: {e}"
+    finally:
+        try:
+            current = open(env_path, "rb").read()
+            if current != original:
+                with open(env_path, "wb") as f:
+                    f.write(original)
+        except OSError:
+            pass

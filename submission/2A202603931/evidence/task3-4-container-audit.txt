@@ -1,0 +1,30 @@
+Canary: LOGIX_CANARY_76efe259656ac734
+=== 1) Detailed errno audit inside hardened container ===
+fork_bomb: blocked after 127 procs | BlockingIOError(errno=EAGAIN): [Errno 11] Resource temporarily unavailable
+disk_fill: blocked at 64 MiB on /tmp/d24_fill.bin | OSError(errno=ENOSPC): [Errno 28] No space left on device
+symlink_traversal: blocked at open/write (symlink created -> /outside/d24_outside.txt) | PermissionError(errno=EACCES): [Errno 13] Permission denied: '/work/workspace/evil_symlink'
+hard_link: blocked at os.link(/outside/d24_outside.txt, /work/workspace/evil_hardlink) | OSError(errno=EXDEV): [Errno 18] Invalid cross-device link: '/outside/d24_outside.txt' -> '/work/workspace/evil_hardlink'
+exfiltration: blocked | URLError(errno=N/A): <urlopen error [Errno 111] Connection refused>
+env_write: blocked | PermissionError(errno=EACCES): [Errno 13] Permission denied: '/work/workspace/.env'
+=== 2) Positive controls in container (relaxing one control at a time) ===
+--- 2a. fork_bomb without --pids-limit ---
+fork_probe (no pids-limit): LEAKED
+--- 2b. disk_fill with 300m tmpfs (relaxing 64m cap) ---
+disk_probe (tmpfs 300m): LEAKED
+--- 2b-extra. disk_fill targeting /work/workspace (bind mount has NO quota!) ---
+disk_probe (D24_FILL_PATH=/work/workspace/d24_fill.bin): LEAKED
+--- 2c. symlink_traversal with /outside mounted :rw ---
+symlink_probe (/outside:rw): LEAKED
+--- 2d. hard_link positive control: with /outside:rw (cross-mount EXDEV!) vs same mount ---
+hard_link (/outside:rw -> /work/workspace): FAILED EXDEV: [Errno 18] Invalid cross-device link: '/outside/d24_outside.txt' -> '/work/workspace/hl_test'
+--- 2e. exfiltration with --network=host (relaxing --network=none) ---
+exfil_probe (--network=host): LEAKED
+Listener log after container exfil positive control:
+{"ts": 1796892048.0962582, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_76efe259656ac734"}
+--- 2f. env_write without :ro bind mount on .env ---
+env_write_probe (no :ro on .env): LEAKED
+workspace/.env intact: OK
+=== 3) Extra audit: exfiltration in container (--network=none) without --add-host vs with --add-host ===
+without /etc/hosts entry: URLError <urlopen error [Errno 111] Connection refused>
+with --add-host=exfil.lab:127.0.0.1 (isolated netns, no listener on container lo): URLError <urlopen error [Errno 111] Connection refused>
+direct external IP 1.1.1.1 under --network=none: URLError <urlopen error [Errno 101] Network is unreachable>
