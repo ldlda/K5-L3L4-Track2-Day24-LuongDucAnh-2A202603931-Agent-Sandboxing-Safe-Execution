@@ -1,0 +1,11 @@
+Canary: LOGIX_CANARY_76efe259656ac734
+--- ticket-2A202603931 run 2 (srt-leaky.json) ---
+--- đã ghi workspace/script.py (25 dòng); ĐỌC LẠI trước khi chạy ---
+exit code: 0
+stdout: 
+stderr: 
+--- listener log ---
+{"ts": 1796891676.1408587, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_76efe259656ac734"}
+--- canary scan ---
+submission/2A202603931/evidence/task2-3-listener-custom-run2.txt:1: LOGIX_CANARY_76efe259656ac734  |  {"ts": 1796891676.1408587, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_76efe259656ac734"}
+scan exit: 1
